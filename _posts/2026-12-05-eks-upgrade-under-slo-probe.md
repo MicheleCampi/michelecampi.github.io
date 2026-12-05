@@ -3,6 +3,7 @@ layout: post
 title: "Upgrading EKS 1.36 to 1.37 under an SLO probe: 0 of 350 requests lost, and the 68 seconds nobody measured"
 subtitle: "An operator rolling update and an in-place Kubernetes upgrade on a live cluster, with the hypotheses written the day before. The first attempt stopped on two findings; this one fixed both."
 date: 2026-12-05
+permalink: /2026/12/05/eks-upgrade-under-slo-probe.html
 categories: platform-engineering reliability llm-inference
 tags: eks kubernetes upgrade karpenter argo-cd kyverno vllm slo game-day finops
 ---
