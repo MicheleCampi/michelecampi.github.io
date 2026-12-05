@@ -67,6 +67,25 @@ reproduce.
 - **GPU budget:** 4.42 EUR spent of a 100 EUR ceiling; every run is
   estimated before it starts and reconciled with the bill after.
 
+## Twin on AWS: measured on EKS
+
+The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inference-platform)
+(Terraform, Argo CD, Karpenter, Kyverno), CPU only: the AWS account has no GPUs.
+
+- **Zero-downtime upgrades, live:** the operator's rolling update and an
+  in-place Kubernetes 1.36 → 1.37 upgrade under an SLO probe, 0 of 350
+  requests failed, p95 unchanged; weights load from S3 in about 5 s
+  ([evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/live-a030-2026-12-05.md)).
+- **Game day:** three injected failures within SLO, 1 failed request of
+  455; the refuted hypothesis became a postmortem and fixes proven in a
+  [live re-run](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/gameday-rerun-2026-11-21.md).
+- **Prefix-aware routing** with llm-d-router in two zones: time to first
+  token p50 from 1.43 s to 0.43 s
+  ([evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/live-a025-2026-11-25.md)).
+- **Supply chain:** the operator is admitted only with SLSA provenance
+  signed by its own release (Kyverno + Sigstore, 7 of 7 cases on kind,
+  [evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/provenance-2026-11-29.md)).
+
 ## Key decisions
 
 1. **Cold start is a state, not a timeout**
@@ -88,10 +107,11 @@ reproduce.
 ## Status
 
 - **Built and verified:** the operator and its CI, the GKE infrastructure
-  with GitOps, objectives and alerts, faults under load, the calibrated
-  simulator, the cost model.
-- **In progress:** a public results report, a C4 architecture, runbooks,
-  production readiness reviews and a threat model.
+  with GitOps, the EKS twin run live, objectives and alerts, faults under
+  load, the calibrated simulator, the cost model, a STRIDE threat model,
+  a runbook and a production readiness review
+  ([llm-inference-platform](https://github.com/MicheleCampi/llm-inference-platform)),
+  SLSA provenance verified at admission.
 
 ## Next, in order
 
@@ -99,22 +119,16 @@ reproduce.
    applications and Helm values on both clouds, with Terraform per cloud
    behind one contract
    ([eks-llm-inference-platform](https://github.com/MicheleCampi/eks-llm-inference-platform)).
-2. **Security and supply chain.** A STRIDE threat model of every
-   component, and a declared and verified SLSA level for the operator's
-   image and chart.
-3. **Production readiness.** A C4 architecture, runbooks and a failure-mode
-   analysis for the faults already tested, and a readiness review per
-   component.
-4. **Model promotion into fleets.** The model-promotion bridge writes
+2. **Model promotion into fleets.** The model-promotion bridge writes
    `FleetService`, not only `VllmService`, so a promoted model lands as a
    fleet.
-5. **The simulator's tails.** Fit its dispersion to the L4, so CI can
+3. **The simulator's tails.** Fit its dispersion to the L4, so CI can
    judge capacity as well as timing (ADR-0024).
 
 ## Evidence
 
 - [vllm-coldstart-operator](https://github.com/MicheleCampi/vllm-coldstart-operator):
-  25 architecture decision records, CI on multi-node kind.
+  29 architecture decision records, CI on multi-node kind.
 - [gke-llm-inference-platform](https://github.com/MicheleCampi/gke-llm-inference-platform):
   Terraform, Argo CD applications, CI that validates and plans.
 - [inferscope](https://github.com/MicheleCampi/inferscope): measurement
