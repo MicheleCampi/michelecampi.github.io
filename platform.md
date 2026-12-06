@@ -27,7 +27,7 @@ reproduce.
 
     Argo CD (installed once with Helm, then managing itself; sync waves)
       wave -1  argo-cd, external-secrets (GCP Secret Manager, no keys)
-      wave  0  monitoring, vllm-coldstart-operator (Helm chart, v0.6.0)
+      wave  0  monitoring, vllm-coldstart-operator (signed OCI chart, 0.22.0)
       wave  1  alloy  ->  Grafana Cloud: metrics, SLO burn-rate alerts
 
     vllm-coldstart-operator (Rust, kube-rs)       vllm-coldstart-operator
@@ -82,9 +82,25 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
 - **Prefix-aware routing** with llm-d-router in two zones: time to first
   token p50 from 1.43 s to 0.43 s
   ([evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/live-a025-2026-11-25.md)).
-- **Supply chain:** the operator is admitted only with SLSA provenance
-  signed by its own release (Kyverno + Sigstore, 7 of 7 cases on kind,
-  [evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/provenance-2026-11-29.md)).
+- **Disaster recovery:** RTO and RPO written first
+  ([ADR 0004](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/adr/0004-disaster-recovery.md)); a monthly
+  drill rebuilds serving from Git and the weights bucket alone, empty
+  cluster to first HTTP 200 in 298-310 s on kind
+  ([evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/dr-rebuild-2026-12-05.md)).
+- **Supply chain, image to weights:** the operator is admitted only with
+  SLSA provenance signed by its own release (Kyverno + Sigstore, 7 of 7
+  cases on kind,
+  [evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/provenance-2026-11-29.md));
+  model weights are signed at staging with OpenSSF Model Signing and
+  verified in the pod before vLLM loads them: 7 of 7 unsigned, tampered,
+  wrong-signer and offline cases refused before load, on kind
+  ([evidence](https://github.com/MicheleCampi/vllm-coldstart-operator/blob/main/docs/evidence/model-signature-2026-12-06.md)).
+- **Installable by others:** the operator ships as a signed, attested OCI
+  Helm chart on
+  [Artifact Hub](https://artifacthub.io/packages/helm/vllm-coldstart-operator/vllm-coldstart-operator);
+  its quickstart runs as written in CI, zero to first completion in
+  151-291 s, on Kubernetes 1.34-1.37
+  ([evidence](https://github.com/MicheleCampi/vllm-coldstart-operator/blob/main/docs/evidence/distribution-2026-12-06.md)).
 
 ## Key decisions
 
@@ -111,7 +127,8 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
   load, the calibrated simulator, the cost model, a STRIDE threat model,
   a runbook and a production readiness review
   ([llm-inference-platform](https://github.com/MicheleCampi/llm-inference-platform)),
-  SLSA provenance verified at admission.
+  SLSA provenance verified at admission, signed model weights, a signed
+  chart on Artifact Hub, a disaster-recovery drill.
 
 ## Next, in order
 
@@ -119,16 +136,16 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
    applications and Helm values on both clouds, with Terraform per cloud
    behind one contract
    ([eks-llm-inference-platform](https://github.com/MicheleCampi/eks-llm-inference-platform)).
-2. **Model promotion into fleets.** The model-promotion bridge writes
-   `FleetService`, not only `VllmService`, so a promoted model lands as a
-   fleet.
+2. **Recovery timed on EKS.** The rebuild drill run on EKS from an empty
+   account, against the 45-minute objective of ADR 0004, serving signed
+   weights.
 3. **The simulator's tails.** Fit its dispersion to the L4, so CI can
    judge capacity as well as timing (ADR-0024).
 
 ## Evidence
 
 - [vllm-coldstart-operator](https://github.com/MicheleCampi/vllm-coldstart-operator):
-  29 architecture decision records, CI on multi-node kind.
+  33 architecture decision records, CI on multi-node kind.
 - [gke-llm-inference-platform](https://github.com/MicheleCampi/gke-llm-inference-platform):
   Terraform, Argo CD applications, CI that validates and plans.
 - [inferscope](https://github.com/MicheleCampi/inferscope): measurement
