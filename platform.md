@@ -12,8 +12,8 @@ Designed, built and verified under simulated production load; the evidence
 is in CI and in archived GPU runs.
 
 **What it is not.** It has not served production traffic. The GPU scale
-measured is one NVIDIA L4 running Qwen2.5-7B-Instruct in bf16 on vLLM
-v0.11.0. Fleets, faults and autoscaling are exercised on multi-node kind,
+measured is one NVIDIA L4 running Qwen2.5-7B-Instruct in bf16, on vLLM
+v0.11.0 and, since 7 December 2026, on the current v0.34.0. Fleets, faults and autoscaling are exercised on multi-node kind,
 against a simulator calibrated to that GPU, which states what it does not
 reproduce.
 
@@ -27,7 +27,7 @@ reproduce.
 
     Argo CD (installed once with Helm, then managing itself; sync waves)
       wave -1  argo-cd, external-secrets (GCP Secret Manager, no keys)
-      wave  0  monitoring, vllm-coldstart-operator (signed OCI chart, 0.22.0)
+      wave  0  monitoring, vllm-coldstart-operator (signed OCI chart, 0.23.0)
       wave  1  alloy  ->  Grafana Cloud: metrics, SLO burn-rate alerts
 
     vllm-coldstart-operator (Rust, kube-rs)       vllm-coldstart-operator
@@ -39,6 +39,14 @@ reproduce.
 
 ## Measured
 
+- **Current vLLM on a real L4, live (7 December 2026):** vLLM v0.34.0
+  under the operator, hypotheses written first. At the objectives below
+  one L4 holds 2 requests a second of 512-in/128-out requests, at 0.76 EUR
+  per million output tokens (GPU node price; 0.96 EUR with the whole
+  cluster); 821 requests, 0 failed. vLLM's CUDA 13 images need the R580
+  driver while GKE's default for the L4 is R535: found and fixed before
+  any spend. The operator scaled the GPU pool from zero by itself
+  ([evidence](https://github.com/MicheleCampi/gke-llm-inference-platform/blob/main/docs/evidence/live-a032-2026-12-07.md)).
 - **Objectives per GPU class, on one L4:** time to first token at most
   1 s, or 2 s for prompts over 2048 tokens; time per output token at most
   100 ms; 99.5% of requests served
@@ -128,7 +136,12 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
   a runbook and a production readiness review
   ([llm-inference-platform](https://github.com/MicheleCampi/llm-inference-platform)),
   SLSA provenance verified at admission, signed model weights, a signed
-  chart on Artifact Hub, a disaster-recovery drill.
+  chart on Artifact Hub, a disaster-recovery drill timed live on EKS
+  ([21 min 28 s](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/live-a031-2026-12-07.md)
+  against a 45-minute objective), current vLLM measured on a real L4, and
+  a [Go controller](https://github.com/MicheleCampi/model-promotion-bridge)
+  that keeps a served model on the revision MLflow promoted (tested with
+  envtest, not yet run on a live cluster).
 
 ## Next, in order
 
@@ -136,10 +149,7 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
    applications and Helm values on both clouds, with Terraform per cloud
    behind one contract
    ([eks-llm-inference-platform](https://github.com/MicheleCampi/eks-llm-inference-platform)).
-2. **Recovery timed on EKS.** The rebuild drill run on EKS from an empty
-   account, against the 45-minute objective of ADR 0004, serving signed
-   weights.
-3. **The simulator's tails.** Fit its dispersion to the L4, so CI can
+2. **The simulator's tails.** Fit its dispersion to the L4, so CI can
    judge capacity as well as timing (ADR-0024).
 
 ## Evidence
