@@ -140,8 +140,9 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
   ([21 min 28 s](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/live-a031-2026-12-07.md)
   against a 45-minute objective), current vLLM measured on a real L4, and
   a [Go controller](https://github.com/MicheleCampi/model-promotion-bridge)
-  that keeps a served model on the revision MLflow promoted (tested with
-  envtest, not yet run on a live cluster).
+  that keeps a served model on the revision MLflow promoted, run
+  [end to end on kind](https://github.com/MicheleCampi/model-promotion-bridge/blob/main/docs/evidence/e2e-kind-2026-12-07.md) with a real MLflow and signed weights: a
+  tampered revision is stopped while the previous one serves.
 
 ## Next, in order
 
