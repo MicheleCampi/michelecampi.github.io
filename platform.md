@@ -72,6 +72,15 @@ reproduce.
 - **Alerting:** burn-rate alerts on the time to first token fired by email
   on real series from the L4
   ([ADR-0021](https://github.com/MicheleCampi/vllm-coldstart-operator/blob/main/docs/adr/0021-burn-rate-alerts-on-the-time-to-first-token.md)).
+- **Current vLLM on the L4, live:** vLLM v0.34.0 under the operator holds
+  2 req/s of 512-in/128-out requests within the objectives at 0.76 EUR per
+  million output tokens, 821 requests, 0 failed
+  ([evidence](https://github.com/MicheleCampi/gke-llm-inference-platform/blob/main/docs/evidence/live-a032-2026-12-07.md)).
+- **GPU fault to eviction with no human action, live:** the L4 handed out
+  through Dynamic Resource Allocation; an Xid 79 injected into DCGM was
+  fenced by a NoExecute DeviceTaintRule, Kubernetes requested the pod's
+  eviction at 3 s and the service read Ready=False 1 s later
+  ([evidence](https://github.com/MicheleCampi/gke-llm-inference-platform/blob/main/docs/evidence/live-a033-2026-12-13.md)).
 - **GPU budget:** 4.42 EUR spent of a 100 EUR ceiling; every run is
   estimated before it starts and reconciled with the bill after.
 
@@ -156,7 +165,7 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
 ## Evidence
 
 - [vllm-coldstart-operator](https://github.com/MicheleCampi/vllm-coldstart-operator):
-  33 architecture decision records, CI on multi-node kind.
+  37 architecture decision records, CI on multi-node kind.
 - [gke-llm-inference-platform](https://github.com/MicheleCampi/gke-llm-inference-platform):
   Terraform, Argo CD applications, CI that validates and plans.
 - [inferscope](https://github.com/MicheleCampi/inferscope): measurement
