@@ -80,7 +80,11 @@ reproduce.
   through Dynamic Resource Allocation; an Xid 79 injected into DCGM was
   fenced by a NoExecute DeviceTaintRule, Kubernetes requested the pod's
   eviction at 3 s and the service read Ready=False 1 s later
-  ([evidence](https://github.com/MicheleCampi/gke-llm-inference-platform/blob/main/docs/evidence/live-a033-2026-12-13.md)).
+  ([evidence](https://github.com/MicheleCampi/gke-llm-inference-platform/blob/main/docs/evidence/live-a033-2026-12-13.md));
+  repair took 204 s, 110 s of it a drain a faulty GPU does not need, and
+  operator v0.28.0 skips it: on kind the evicted pod is gone in 23-37 s
+  instead of 117 s
+  ([evidence](https://github.com/MicheleCampi/vllm-coldstart-operator/blob/main/docs/evidence/dra-no-drain-2026-12-15.md)).
 - **GPU budget:** 4.42 EUR spent of a 100 EUR ceiling; every run is
   estimated before it starts and reconciled with the bill after.
 
@@ -118,6 +122,20 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
   its quickstart runs as written in CI, zero to first completion in
   151-291 s, on Kubernetes 1.34-1.37
   ([evidence](https://github.com/MicheleCampi/vllm-coldstart-operator/blob/main/docs/evidence/distribution-2026-12-06.md)).
+- **Gateway API, SLO autoscaling and failure behaviour, on kind** with
+  simulated model servers: llm-d's scheduler behind Gateway API
+  (InferencePool) routes as it does standalone, for +1.0-1.2 ms p50
+  ([ADR 0005](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/adr/0005-gateway-api-inference-pool.md)); KEDA scales on requests in
+  flight per replica, target 2.0 chosen by a rule written first, within
+  the error budget at 0.54-0.57x a fixed pool's replica-seconds
+  ([ADR 0006](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/adr/0006-autoscaling-signals.md)); six failure scenarios traced with
+  OpenTelemetry, 17 of 20 pre-registered hypotheses hold
+  ([evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/failure-scenarios-2026-12-17.md)). The refuted one
+  that mattered, queue refusals reaching clients as 500 instead of 429,
+  was traced to a 10 s gateway timeout and fixed on kind
+  ([evidence](https://github.com/MicheleCampi/eks-llm-inference-platform/blob/main/docs/evidence/epp-callout-timeout-2026-12-18.md),
+  [write-up](/2026/12/18/agentgateway-epp-500-instead-of-429.html)); the chart fix is
+  proposed upstream, still open.
 
 ## Key decisions
 
@@ -165,7 +183,7 @@ The same operator runs on [EKS](https://github.com/MicheleCampi/eks-llm-inferenc
 ## Evidence
 
 - [vllm-coldstart-operator](https://github.com/MicheleCampi/vllm-coldstart-operator):
-  37 architecture decision records, CI on multi-node kind.
+  38 architecture decision records, CI on multi-node kind.
 - [gke-llm-inference-platform](https://github.com/MicheleCampi/gke-llm-inference-platform):
   Terraform, Argo CD applications, CI that validates and plans.
 - [inferscope](https://github.com/MicheleCampi/inferscope): measurement
